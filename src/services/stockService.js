@@ -1,7 +1,7 @@
 // src/services/stockService.js
 // Handles all communication with the Finnhub API
 
-const FINNHUB_API_KEY = 'd5hcethr01qqequ1jfh0d5hcethr01qqequ1jfhg'; // Replace with your key
+const FINNHUB_API_KEY = process.env.EXPO_PUBLIC_FINNHUB_API_KEY;
 const BASE_URL = 'https://finnhub.io/api/v1';
 
 /**

@@ -5,12 +5,12 @@ import { initializeApp } from 'firebase/app';
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBUrtx4XXsWSxtGEEcW3HrY9l2ueScAO2c",
-  authDomain: "stock-tracker-325dc.firebaseapp.com",
-  projectId: "stock-tracker-325dc",
-  storageBucket: "stock-tracker-325dc.firebasestorage.app",
-  messagingSenderId: "246353144284",
-  appId: "1:246353144284:web:792ce9df745ba9a261c719"
+  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
 };
 
 // Initialize Firebase

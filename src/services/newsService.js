@@ -1,8 +1,8 @@
 // src/services/newsService.js
 // Handles fetching news from Finnhub and AI summaries from Gemini
 
-const FINNHUB_API_KEY = 'd5hcethr01qqequ1jfh0d5hcethr01qqequ1jfhg'; // Replace with your key
-const GEMINI_API_KEY = 'AIzaSyBdy7AVBJm83JQIolX6zlaY183PCvkBIyM'; // Replace with your Gemini key
+const FINNHUB_API_KEY = process.env.EXPO_PUBLIC_FINNHUB_API_KEY;
+const GEMINI_API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
 const FINNHUB_BASE_URL = 'https://finnhub.io/api/v1';
 const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent';
 
