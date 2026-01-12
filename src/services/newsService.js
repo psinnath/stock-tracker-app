@@ -1,10 +1,7 @@
 // src/services/newsService.js
-// Handles fetching news from Finnhub and AI summaries from Gemini
+// Handles fetching news and AI summaries via the backend API
 
-const FINNHUB_API_KEY = process.env.EXPO_PUBLIC_FINNHUB_API_KEY;
-const GEMINI_API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
-const FINNHUB_BASE_URL = 'https://finnhub.io/api/v1';
-const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent';
+import { API_BASE_URL } from './apiConfig';
 
 /**
  * Fetch news for a specific stock symbol
@@ -13,35 +10,14 @@ const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models
  */
 export async function getStockNews(symbol) {
   try {
-    // Get news from last 7 days
-    const today = new Date();
-    const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
-    
-    const fromDate = weekAgo.toISOString().split('T')[0];
-    const toDate = today.toISOString().split('T')[0];
-    
-    const url = `${FINNHUB_BASE_URL}/company-news?symbol=${symbol}&from=${fromDate}&to=${toDate}&token=${FINNHUB_API_KEY}`;
-    
+    const url = `${API_BASE_URL}/api/news?symbol=${encodeURIComponent(symbol)}`;
     const response = await fetch(url);
-    
+
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
-    
-    const articles = await response.json();
-    
-    // Return top 5 articles per symbol
-    return articles.slice(0, 5).map(article => ({
-      id: article.id,
-      symbol: symbol,
-      headline: article.headline,
-      summary: article.summary,
-      source: article.source,
-      url: article.url,
-      image: article.image,
-      datetime: article.datetime * 1000, // Convert to milliseconds
-      category: article.category,
-    }));
+
+    return await response.json();
   } catch (error) {
     console.error(`Error fetching news for ${symbol}:`, error);
     return [];
@@ -55,28 +31,20 @@ export async function getStockNews(symbol) {
  */
 export async function getNewsForSymbols(symbols) {
   try {
-    // Fetch news for all symbols in parallel
-    const newsPromises = symbols.map(symbol => getStockNews(symbol));
-    const newsArrays = await Promise.all(newsPromises);
-    
-    // Flatten and combine all news
-    const allNews = newsArrays.flat();
-    
-    // Sort by date (newest first)
-    allNews.sort((a, b) => b.datetime - a.datetime);
-    
-    // Remove duplicates (same headline)
-    const seen = new Set();
-    const uniqueNews = allNews.filter(article => {
-      if (seen.has(article.headline)) {
-        return false;
-      }
-      seen.add(article.headline);
-      return true;
+    const url = `${API_BASE_URL}/api/news/multi`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ symbols }),
     });
-    
-    // Return top 20 articles
-    return uniqueNews.slice(0, 20);
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    return await response.json();
   } catch (error) {
     console.error('Error fetching news for symbols:', error);
     return [];
@@ -84,57 +52,29 @@ export async function getNewsForSymbols(symbols) {
 }
 
 /**
- * Generate AI summary for a news article using Gemini
+ * Generate AI summary for a news article using backend
  * @param {object} article - News article object
  * @returns {Promise<string>} AI-generated summary
  */
 export async function generateAISummary(article) {
   try {
-    const prompt = `You are a financial news analyst. Summarize this news article about ${article.symbol} stock in 2-3 concise sentences. Focus on the key points and potential market impact. Be objective and factual.
-
-Headline: ${article.headline}
-
-Article Summary: ${article.summary || 'No summary provided'}
-
-Provide only the summary, no additional commentary or labels.`;
-
-    const response = await fetch(`${GEMINI_BASE_URL}?key=${GEMINI_API_KEY}`, {
+    const url = `${API_BASE_URL}/api/ai/summary`;
+    const response = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{
-            text: prompt
-          }]
-        }],
-        generationConfig: {
-          temperature: 0.3,
-          maxOutputTokens: 150,
-        }
-      })
+      body: JSON.stringify({ article }),
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
-      console.error('Gemini API error:', errorData);
-      throw new Error(`Gemini API error: ${response.status}`);
+      throw new Error(`HTTP error! status: ${response.status}`);
     }
 
     const data = await response.json();
-    
-    // Extract the generated text
-    const generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    
-    if (!generatedText) {
-      throw new Error('No text generated');
-    }
-    
-    return generatedText.trim();
+    return data.summary;
   } catch (error) {
     console.error('Error generating AI summary:', error);
-    // Return a fallback summary
     return article.summary || 'Summary not available.';
   }
 }
@@ -151,44 +91,21 @@ export async function generateMarketSummary(articles, symbols) {
       return "No recent news available for your portfolio stocks.";
     }
 
-    // Create a digest of recent headlines
-    const headlinesDigest = articles.slice(0, 10).map(a => 
-      `- ${a.symbol}: ${a.headline}`
-    ).join('\n');
-
-    const prompt = `You are a financial analyst providing a brief market update. Based on these recent news headlines for a portfolio containing ${symbols.join(', ')}, provide a 3-4 sentence summary of the overall market sentiment and key developments affecting these stocks. Be concise and actionable.
-
-Recent Headlines:
-${headlinesDigest}
-
-Provide a cohesive market summary, not a list. Focus on themes and overall sentiment.`;
-
-    const response = await fetch(`${GEMINI_BASE_URL}?key=${GEMINI_API_KEY}`, {
+    const url = `${API_BASE_URL}/api/ai/market-summary`;
+    const response = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{
-            text: prompt
-          }]
-        }],
-        generationConfig: {
-          temperature: 0.4,
-          maxOutputTokens: 200,
-        }
-      })
+      body: JSON.stringify({ articles, symbols }),
     });
 
     if (!response.ok) {
-      throw new Error(`Gemini API error: ${response.status}`);
+      throw new Error(`HTTP error! status: ${response.status}`);
     }
 
     const data = await response.json();
-    const generatedText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    
-    return generatedText?.trim() || "Unable to generate market summary.";
+    return data.summary;
   } catch (error) {
     console.error('Error generating market summary:', error);
     return "Unable to generate market summary at this time.";
@@ -203,11 +120,11 @@ Provide a cohesive market summary, not a list. Focus on themes and overall senti
 export function formatRelativeTime(timestamp) {
   const now = Date.now();
   const diff = now - timestamp;
-  
+
   const minutes = Math.floor(diff / (1000 * 60));
   const hours = Math.floor(diff / (1000 * 60 * 60));
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  
+
   if (minutes < 60) {
     return `${minutes}m ago`;
   } else if (hours < 24) {

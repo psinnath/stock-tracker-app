@@ -7,6 +7,42 @@
     ],
     "rewrites": [
       {
+        "source": "/api/stocks/search",
+        "function": "searchStocks"
+      },
+      {
+        "source": "/api/stocks/quote",
+        "function": "getStockQuote"
+      },
+      {
+        "source": "/api/stocks/profile",
+        "function": "getCompanyProfile"
+      },
+      {
+        "source": "/api/stocks/candles",
+        "function": "getStockCandles"
+      },
+      {
+        "source": "/api/stocks/quotes",
+        "function": "getMultipleQuotes"
+      },
+      {
+        "source": "/api/news",
+        "function": "getStockNews"
+      },
+      {
+        "source": "/api/news/multi",
+        "function": "getNewsForSymbols"
+      },
+      {
+        "source": "/api/ai/summary",
+        "function": "generateAISummary"
+      },
+      {
+        "source": "/api/ai/market-summary",
+        "function": "generateMarketSummary"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }
@@ -26,5 +62,9 @@
         ]
       }
     ]
+  },
+  "functions": {
+    "source": "functions",
+    "runtime": "nodejs20"
   }
 }
